@@ -7,7 +7,7 @@ import { wordsFor, worldOf, WORDS } from '../content.js';
 const BANK = allLines();
 import { go } from '../nav.js';
 import { h, shuffle, sample, toast, wordPic } from '../ui.js';
-import { applySettings } from '../app.js';
+import { applySettings, offlineStatus } from '../app.js';
 
 export default function parent(el, params = {}) {
   el.classList.add('screen-parent');
@@ -325,6 +325,21 @@ function aboutCard(el, s) {
       h('li', {}, 'חזרה מרווחת: אותיות שקשות יותר חוזרות יותר. אות "מבוססת" רק אחרי הצלחה בשני ימים שונים.'),
       h('li', {}, 'בלי פרסומות, בלי טיימרים, בלי "חיים" ובלי חנות. התלבושות נפתחות כשמסיימים שלב.'),
     ),
+    offlineLine(),
     h('p', { style: { fontSize: '14px' } }, 'קרדיטים: הקריינות בקול Erinome של Google (Chirp 3 HD, עברית), שעבר בדיקת דיוק בזיהוי דיבור. האיורים נוצרו במיוחד בעזרת Flux 2. גופנים Heebo ו־Fredoka (רישיון SIL OFL 1.1). נתוני סדר וכיוון הקווים מבוססים על how-to-write-letters מאת Moti Sorkin (רישיון MIT), עם התאמות.'),
     h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, copy, reset));
+}
+
+// How much of the app is stored on the device for use without internet.
+function offlineLine() {
+  const p = h('p', { style: { fontSize: '14px', fontWeight: '700' } });
+  p.hidden = true;
+  offlineStatus().then(s => {
+    if (!s) return;
+    p.textContent = s.done >= s.total
+      ? 'עבודה בלי אינטרנט: כל הקבצים כבר שמורים במכשיר ✓'
+      : `הורדה לעבודה בלי אינטרנט: ${s.done} מתוך ${s.total} קבצים. כדאי להשאיר את האפליקציה פתוחה ב־Wi‑Fi עד שההורדה תסתיים.`;
+    p.hidden = false;
+  });
+  return p;
 }

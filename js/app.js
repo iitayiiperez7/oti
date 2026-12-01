@@ -37,8 +37,20 @@ export function showTired() {
 }
 
 const devHost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !location.search.includes('sw=1');
-if ('serviceWorker' in navigator && location.protocol !== 'file:' && !devHost) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+const swOn = 'serviceWorker' in navigator && location.protocol !== 'file:' && !devHost;
+// Ask the active service worker something ('fill' = download whatever is still missing, 'status' = how much is stored).
+function swAsk(type, ms = 4000) {
+  const ask = navigator.serviceWorker.ready.then(reg => new Promise(res => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = e => res(e.data);
+    reg.active.postMessage(type, [ch.port2]);
+  }));
+  return Promise.race([ask, new Promise(res => setTimeout(() => res(null), ms))]).catch(() => null);
+}
+// { done, total } files stored for offline use, or null when there is no service worker.
+export const offlineStatus = () => swOn ? swAsk('status') : Promise.resolve(null);
+if (swOn) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => swAsk('fill')).catch(() => {}));
 }
 
 go('start');
