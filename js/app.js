@@ -50,6 +50,12 @@ function swAsk(type, ms = 4000) {
 // { done, total } files stored for offline use, or null when there is no service worker.
 export const offlineStatus = () => swOn ? swAsk('status') : Promise.resolve(null);
 if (swOn) {
+  // A new version took over: finish its downloads, and if nobody is playing yet, start using it right away.
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (had && currentScreen() === 'start') return location.reload();
+    had = true; swAsk('fill');
+  });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => swAsk('fill')).catch(() => {}));
 }
 
