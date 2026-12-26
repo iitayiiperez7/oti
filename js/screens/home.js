@@ -37,6 +37,8 @@ export default function home(el, params = {}) {
     journeyDoor,
     door('alpha', 'כל האותיות', h('div', { class: 'door-art letters' }, h('span', { style: { color: '#E63956' } }, 'א'), h('span', { style: { color: '#2F6FED' } }, 'ב'), h('span', { style: { color: '#2E9E5B' } }, 'ג')), () => go('alphabet')),
     door('games', 'משחקים', h('div', { class: 'door-art' }, pic('kadur')), () => go('games')),
+    door('nikud', 'ניקוד', h('div', { class: 'door-art letters' }, h('span', { style: { color: '#7B4FE0' } }, 'אָ'), h('span', { style: { color: '#F2780C' } }, 'אִ')), () => go('nikud')),
+    door('notebook', 'המחברת שלי', h('div', { class: 'door-art notebook-art' }, h('span', {}, 'א א א')), () => go('notebook')),
     door('name', 'השם שלי', h('div', { class: 'door-art' }, pic('michchol')), () => go('myname')),
     door('album', 'אלבום', h('div', { class: 'door-art' }, pic('sefer')), () => go('album')),
     door('closet', 'הארון', h('div', { class: 'door-art' }, pic('kova')), () => go('closet')),

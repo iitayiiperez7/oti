@@ -9,6 +9,8 @@ import { go, topbar, refreshStars } from '../nav.js';
 import { h, btn, onTap, shuffle, sample, wait, confetti, flyStar, shakeEl, popEl, wordPic } from '../ui.js';
 import { askRound, letterOption, pictureOption, replay, setReplay } from '../quiz.js';
 import { createMascot } from '../mascot.js';
+import { rounds, setDots } from '../rounds.js';
+import { LEVEL_GAMES, RUN } from './school-games.js';
 
 const SPECIAL = ['🦄', '🐉', '🌈', '🍦', '🎠', '🦖', '🧁', '🪁', '🎡', '🐙', '🦩', '🍉'];
 const ALL_WORDS = WORDS.filter(w => w.first).map(w => ({ ...w, letter: BY_ID[w.first] }));
@@ -36,6 +38,23 @@ export const GAMES = [
   { id: 'read', pic: 'sefer', e: '📖', name: 'קוראים!', need: 8, skill: 'קריאת צירופים (כיתה א׳)', c: '#FFF6C9' },
 ];
 
+// The hub is split by school topic. Items starting with '@' open another screen.
+const SECTIONS = [
+  { name: 'אותיות', c: '#2F6FED', games: ['abc', 'hunt', 'balloons', 'listen', 'memory', 'train', 'twins'] },
+  { name: 'צלילים', c: '#D63A9C', games: ['samesound', 'combo', 'shinsin', 'dagesh', 'basket', 'last'] },
+  { name: 'אותיות סופיות', c: '#F2780C', games: ['fmatch', 'fgap', 'fsound', 'fbasket', 'fgate'] },
+  { name: 'ניקוד וקריאה', c: '#7B4FE0', games: ['@nikud', 'vname', 'vhouse', 'readword', 'read'] },
+  { name: 'הברות וחרוזים', c: '#2E9E5B', games: ['sylbuild', 'sylphone', 'claps', 'rhyme'] },
+  { name: 'כתיבה', c: '#0E9F94', games: ['@notebook', '@myname'] },
+];
+const SCREENS = {
+  '@nikud': { id: '@nikud', name: 'פרק הניקוד', art: 'אָ', c: '#EFE6FF', need: 0 },
+  '@notebook': { id: '@notebook', name: 'המחברת שלי', art: '✏️', c: '#E0F7F5', need: 0 },
+  '@myname': { id: '@myname', name: 'השם שלי', pic: 'michchol', e: '✏️', c: '#FFE8EC', need: 0 },
+};
+const ALL_GAMES = [...GAMES, ...LEVEL_GAMES];
+const gameOf = id => SCREENS[id] || ALL_GAMES.find(g => g.id === id);
+
 function learnedIds() { return store.learned().map(l => l.id); }
 function twinPairs() { const ids = learnedIds(); return PAIRS.filter(([a, b]) => ids.includes(a) && ids.includes(b)); }
 function isOpen(g) {
@@ -45,56 +64,71 @@ function isOpen(g) {
 }
 
 export default function games(el, params = {}) {
-  if (params.game) return play(el, params.game);
-  el.append(topbar({}));
-  const grid = h('div', { class: 'games-grid' });
-  el.append(h('div', { class: 'stage', style: { justifyContent: 'flex-start' } }, grid));
-  for (const g of GAMES) {
-    const open = isOpen(g);
-    const card = h('button', { class: 'game-card' + (open ? '' : ' locked'), style: { '--c': g.c }, 'aria-label': g.name },
-      h('img', { class: 'ge-img', src: `img/w/${g.pic}.jpg`, alt: '', onerror: e => e.target.replaceWith(h('span', { class: 'ge', 'aria-hidden': 'true' }, g.e)) }), h('b', {}, g.name));
-    onTap(card, () => {
-      if (!open) { shakeEl(card); audio.say('locked'); return; }
-      go('games', { game: g.id });
-    });
-    grid.append(card);
+  if (params.game) {
+    const g = gameOf(params.game);
+    if (g.levels && !params.level) return pickLevel(el, g);
+    return play(el, params.game, params.level);
   }
+  el.append(topbar({}));
+  const list = h('div', { class: 'games-hub' });
+  el.append(list);
+  for (const s of SECTIONS) {
+    const grid = h('div', { class: 'games-grid' });
+    list.append(h('h2', { class: 'games-title', style: { '--c': s.c } }, s.name), grid);
+    for (const id of s.games) grid.append(gameCard(gameOf(id)));
+  }
+  if (lastScroll) requestAnimationFrame(() => { list.scrollTop = lastScroll; });
+  list.addEventListener('scroll', () => { lastScroll = list.scrollTop; }, { passive: true });
   audio.say('letsPlay');
+}
+let lastScroll = 0;
+
+function gameCard(g) {
+  const open = isOpen(g);
+  const art = g.art ? h('span', { class: 'ge ge-art', 'aria-hidden': 'true' }, g.art)
+    : h('img', { class: 'ge-img', src: `img/w/${g.pic}.jpg`, alt: '', loading: 'lazy', onerror: e => e.target.replaceWith(h('span', { class: 'ge', 'aria-hidden': 'true' }, g.e)) });
+  const card = h('button', { class: 'game-card' + (open ? '' : ' locked'), style: { '--c': g.c }, 'aria-label': g.name }, art, h('b', {}, g.name));
+  if (g.levels) card.append(h('span', { class: 'lvl-pips', 'aria-hidden': 'true' }, ...[1, 2, 3].map(l => h('i', { class: store.levelStars(g.id, l) ? 'on' : '' }))));
+  onTap(card, () => {
+    if (!open) { shakeEl(card); audio.say('locked'); return; }
+    if (g.id[0] === '@') go(g.id.slice(1)); else go('games', { game: g.id });
+  });
+  return card;
+}
+
+// ---------- level picker: three open levels, the next suggested one glows ----------
+function pickLevel(el, g) {
+  el.append(topbar({ onHome: () => go('games'), replay: () => audio.say('pickLevel') }));
+  const next = [1, 2, 3].find(l => !store.levelStars(g.id, l)) || 3;
+  const row = h('div', { class: 'row levels' }, ...[1, 2, 3].map(l => {
+    const n = store.levelStars(g.id, l);
+    const b = h('button', { class: `level-btn l${l}` + (l === next ? ' next' : ''), 'aria-label': `שלב ${l}` },
+      h('b', {}, String(l)), h('span', { class: 'level-stars', 'aria-hidden': 'true' }, ...[1, 2, 3].map(k => h('i', { class: k <= n ? '' : 'off' }, '⭐'))));
+    onTap(b, () => { popEl(b); go('games', { game: g.id, level: l }); });
+    return b;
+  }));
+  el.append(h('div', { class: 'stage' }, h('h2', { class: 'level-title' }, g.name), row));
+  audio.say('pickLevel');
 }
 
 // ---------- shared round runner ----------
-function play(el, id) {
-  const g = GAMES.find(x => x.id === id);
+function play(el, id, level) {
+  const g = gameOf(id);
   const dots = h('div', { class: 'round-dots', 'aria-hidden': 'true' });
   el.append(topbar({ onHome: () => go('games'), replay: () => replay(), middle: dots }));
   const stage = h('div', { class: 'stage' });
   el.append(stage);
-  const ctx = { el, stage, dots, alive: true, mistakes: 0, total: 0 };
-  const run = { balloons, listen, basket, memory, claps, rhyme, train, twins, last, read }[id];
+  const ctx = { el, stage, dots, alive: true, mistakes: 0, total: 0, level };
+  const run = { balloons, listen, basket, memory, claps, rhyme, train, twins, last, read, ...RUN }[id];
   run(ctx).then(() => ctx.alive && finish(ctx, g)).catch(e => console.error(e));
   return () => { ctx.alive = false; ctx.cleanup && ctx.cleanup(); document.querySelectorAll('.overlay:not(.tired)').forEach(o => o.remove()); };
-}
-
-function setDots(ctx, n, done) {
-  ctx.dots.replaceChildren(...Array.from({ length: n }, (_, i) => h('i', { class: i < done ? 'done' : '' })));
-}
-
-async function rounds(ctx, n, make) {
-  for (let i = 0; i < n; i++) {
-    if (!ctx.alive) return;
-    setDots(ctx, n, i);
-    ctx.stage.replaceChildren();
-    const r = await make(i);
-    if (!r) continue;
-    ctx.total++; ctx.mistakes += Math.min(2, r.mistakes);
-  }
-  setDots(ctx, n, n);
 }
 
 async function finish(ctx, g) {
   const acc = ctx.total ? 1 - ctx.mistakes / (ctx.total * 2) : 1;
   const stars = acc > 0.85 ? 3 : acc > 0.6 ? 2 : 1;
   store.addStars(stars);
+  if (ctx.level) store.saveLevel(g.id, ctx.level, stars);
   const s = store.get();
   s.games = (s.games || 0) + 1;
   let special = null;
@@ -109,7 +143,8 @@ async function finish(ctx, g) {
   const ov = h('div', { class: 'overlay' }, starsEl, m.el,
     special ? h('div', { class: 'sticker', style: { width: '150px', '--rot': '5deg' } }, h('span', { class: 'se' }, special)) : '',
     h('div', { class: 'row' },
-      btn(h('span', { 'aria-hidden': 'true' }, '🔁'), () => { ov.remove(); go('games', { game: g.id }); }, 'sun round', { 'aria-label': 'שוב' }),
+      btn(h('span', { 'aria-hidden': 'true' }, '🔁'), () => { ov.remove(); go('games', { game: g.id, level: ctx.level }); }, 'sun round', { 'aria-label': 'שוב' }),
+      ctx.level && ctx.level < 3 ? btn(h('span', { class: 'next-arrow', 'aria-hidden': 'true' }, '◀'), () => { ov.remove(); go('games', { game: g.id, level: ctx.level + 1 }); }, 'green round', { 'aria-label': 'השלב הבא' }) : '',
       btn(h('span', { 'aria-hidden': 'true' }, '🎮'), () => { ov.remove(); go('games'); }, 'white round', { 'aria-label': 'למשחקים' }),
       btn(h('span', { 'aria-hidden': 'true' }, '🏠'), () => { ov.remove(); go('home'); }, 'white round', { 'aria-label': 'למסלול' })));
   document.body.append(ov);

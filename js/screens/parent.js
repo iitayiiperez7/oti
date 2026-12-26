@@ -193,10 +193,13 @@ function lettersCard(s) {
 function practiceCard(s) {
   const weak = store.learned().sort((a, b) => store.mastery(a.id) - store.mastery(b.id)).slice(0, 5);
   const conf = store.topConfusions(5);
+  const counts = store.notebook().counts;
+  const wrote = store.ALPHABET_ORDER.filter(id => counts[id]);
   return card('כדאי לתרגל',
     weak.length ? h('p', {}, 'האותיות שכדאי לחזור עליהן: ', ...weak.map(l => h('span', { class: 'pill', style: { color: l.color, fontWeight: 800 } }, l.ch))) : h('p', {}, 'עוד אין מספיק נתונים. אחרי כמה שיעורים יופיע כאן מה כדאי לתרגל.'),
     conf.length ? h('p', {}, 'בלבולים נפוצים: ', ...conf.map(c => h('span', { class: 'pill' }, `${c.a.ch} ↔ ${c.b.ch} (${c.n})`))) : '',
-    conf.length ? h('p', {}, 'בלבול בין אותיות דומות (ב/כ, ד/ר, ה/ח/ת, ו/ז/ן) הוא חלק רגיל מהלמידה. משחק "תאומות" מתרגל בדיוק את זה.') : '');
+    conf.length ? h('p', {}, 'בלבול בין אותיות דומות (ב/כ, ד/ר, ה/ח/ת, ו/ז/ן) הוא חלק רגיל מהלמידה. משחק "תאומות" מתרגל בדיוק את זה.') : '',
+    wrote.length || counts.name ? h('p', {}, 'כמה פעמים נכתבה כל אות במחברת: ', counts.name ? h('span', { class: 'pill' }, `השם שלי: ${counts.name}`) : '', ...wrote.map(id => h('span', { class: 'pill' }, `${BY_ID[id].ch}: ${counts[id]}`))) : '');
 }
 
 // ---------- settings ----------

@@ -16,7 +16,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
 
 // Play-time tracking (counts only kid screens, only while visible).
-const KID = new Set(['home', 'journey', 'world', 'alphabet', 'lesson', 'games', 'album', 'closet', 'myname']);
+const KID = new Set(['home', 'journey', 'world', 'alphabet', 'lesson', 'games', 'album', 'closet', 'myname', 'nikud', 'notebook']);
 setInterval(() => {
   if (document.visibilityState !== 'visible' || !KID.has(currentScreen())) return;
   store.tick(10);

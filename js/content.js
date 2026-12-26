@@ -230,6 +230,16 @@ const RAW = [
   ['lev', 'לֵב', 'a red heart', ''],
   ['dinozaur', 'דִּינוֹזָאוּר', 'a friendly green dinosaur', ''],
   ['zer', 'זֵר', 'a bouquet of flowers', ''],
+  // sin, and more final letters
+  ['simla', 'שִׂמְלָה', 'a pretty pink dress', ''],
+  ['sak', 'שַׂק', 'a brown burlap sack tied with a rope', ''],
+  ['safam', 'שָׂפָם', 'a big curly brown moustache only, no face', ''],
+  ['sade', 'שָׂדֶה', 'a green field with furrows under a blue sky', ''],
+  ['sear', 'שֵׂעָר', 'the back of a girl head with long brown hair and a comb', ''],
+  ['karich', 'כָּרִיךְ', 'a sandwich with cheese and lettuce', ''],
+  ['berech', 'בֶּרֶךְ', 'a bent child knee with a small bandage on it', ''],
+  ['kots', 'קוֹץ', 'a green stem with one big sharp thorn', ''],
+  ['naats', 'נַעַץ', 'a red push pin thumbtack', ''],
   ['tuki', 'תֻּכִּי', 'a parrot', ''],
 ];
 

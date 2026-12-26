@@ -17,6 +17,9 @@ const DEFAULT = () => ({
   daily: { date: today(), seconds: 0, chest: false, extra: 0 },
   log: {},
   games: 0,
+  levels: {},   // game id -> { level: best stars }
+  nikud: {},    // niqqud sign id -> true when its lesson is done
+  notebook: { counts: {}, size: 2, help: true },   // writing notebook: letter id -> how many times it was written
 });
 
 let state = load();
@@ -182,6 +185,18 @@ export function topConfusions(limit = 5) {
     .map(([k, n]) => { const [a, b] = k.split('>'); return { a: BY_ID[a], b: BY_ID[b], n }; })
     .filter(x => x.a && x.b);
 }
+
+// ---------- Game levels ----------
+export function levelStars(game, level) { return (state.levels[game] || {})[level] || 0; }
+export function saveLevel(game, level, stars) {
+  const g = state.levels[game] || (state.levels[game] = {});
+  g[level] = Math.max(g[level] || 0, stars); save();
+}
+export function doneNikud(id) { state.nikud[id] = true; save(); }
+
+// ---------- Writing notebook ----------
+export function notebook() { return state.notebook; }
+export function countWritten(key) { const c = state.notebook.counts; c[key] = (c[key] || 0) + 1; save(); return c[key]; }
 
 // ---------- Rewards ----------
 export function addStars(n) { state.stars += n; save(); }

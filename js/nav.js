@@ -20,6 +20,8 @@ const loaders = {
   album: () => import('./screens/album.js'),
   closet: () => import('./screens/closet.js'),
   parent: () => import('./screens/parent.js'),
+  nikud: () => import('./screens/nikud.js'),
+  notebook: () => import('./screens/notebook.js'),
   myname: () => import('./screens/myname.js'),
 };
 
